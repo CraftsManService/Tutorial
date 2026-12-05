@@ -36,7 +36,7 @@ class Network {
                     for(int w = 0; w < currentInputs.size(); w++) {
                         sum += weights[i][n * currentInputs.size() + w] * currentInputs[w];
                     }
-                    outputs.push_back(std::tanh(sum));
+                    outputs.push_back(i < weights.size() - 1 ? std::max(0.0f, sum) : std::tanh(sum));
                 }
                 currentInputs = outputs;
                 layerOutputs.push_back(outputs);
@@ -61,7 +61,7 @@ class Network {
                     for (int nextN = 0; nextN < layerOutputs[i + 2].size(); nextN++) {
                         error += deltas[i + 1][nextN] * weights[i + 1][nextN * layerOutputs[i + 1].size() + n];
                     }
-                    deltas[i].push_back(error * (1.0f - std::pow(layerOutputs[i + 1][n], 2)));
+                    deltas[i].push_back(error * (layerOutputs[i + 1][n] > 0.0f ? 1.0f : 0.0f));
                 }
             }
 
