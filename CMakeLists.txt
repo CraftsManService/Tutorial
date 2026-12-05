@@ -18,6 +18,10 @@ add_executable(2d_Physics
     ${CMAKE_CURRENT_SOURCE_DIR}/src/2d_Physics.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/gl.c
     ${CMAKE_CURRENT_SOURCE_DIR}/src/stb_image_implementation.cpp
+)
+
+add_executable(AI
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ai.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/nn.hpp
 )
 

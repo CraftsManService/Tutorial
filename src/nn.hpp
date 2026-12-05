@@ -3,6 +3,7 @@
 #include <iostream>
 #include <vector>
 #include <random>
+#include <cmath>
 
 class Network {
     public:
@@ -20,6 +21,63 @@ class Network {
                     weights[i - 1].push_back(dist(gen));
                 }
             }
+        }
+
+        std::vector<std::vector<float>> Forward(std::vector<float> inputs) {
+            std::vector<float> currentInputs = inputs;
+            std::vector<std::vector<float>> layerOutputs;
+            layerOutputs.push_back(inputs);
+            int biasI = 0;
+            for(int i = 0; i < weights.size(); i++) {
+                std::vector<float> outputs;
+                for(int n = 0; n < weights[i].size() / currentInputs.size(); n++) {
+                    float sum = biases[biasI];
+                    biasI++;
+                    for(int w = 0; w < currentInputs.size(); w++) {
+                        sum += weights[i][n * currentInputs.size() + w] * currentInputs[w];
+                    }
+                    outputs.push_back(std::tanh(sum));
+                }
+                currentInputs = outputs;
+                layerOutputs.push_back(outputs);
+            }
+            return layerOutputs;
+        }
+
+        void Train(std::vector<float> inputs, std::vector<float> targets, float lr) {
+            std::vector<std::vector<float>> layerOutputs = Forward(inputs);
+
+            std::vector<std::vector<float>> deltas(weights.size());
+            int lastLayer = weights.size() - 1;
+
+            for(int i = 0; i < layerOutputs[lastLayer + 1].size(); i++) {
+                float error = targets[i] - layerOutputs[lastLayer + 1][i];
+                deltas[lastLayer].push_back(error * (1 - std::pow(layerOutputs[lastLayer + 1][i], 2)));
+            }
+
+            for(int i = lastLayer - 1; i >= 0; i--) {
+                for(int n = 0; n < layerOutputs[i + 1].size(); n++) {
+                    float error = 0.0f;
+                    for (int nextN = 0; nextN < layerOutputs[i + 2].size(); nextN++) {
+                        error += deltas[i + 1][nextN] * weights[i + 1][nextN * layerOutputs[i + 1].size() + n];
+                    }
+                    deltas[i].push_back(error * (1.0f - std::pow(layerOutputs[i + 1][n], 2)));
+                }
+            }
+
+            int biasI = 0;
+            for (int i = 0; i < weights.size(); i++) {
+                int numInputs = layerOutputs[i].size();
+                int numNeurons = layerOutputs[i + 1].size();
+
+                for (int n = 0; n < numNeurons; n++) {
+                    biases[biasI++] += lr * deltas[i][n];
+
+                for (int w = 0; w < numInputs; w++) {
+                    weights[i][n * numInputs + w] += lr * deltas[i][n] * layerOutputs[i][w];
+                }
+    }
+}
         }
     
     private:
