@@ -3,30 +3,40 @@
 #include <string>
 #include <cctype>
 #include <algorithm>
+#include <fstream>
+#include <sstream>
 #include "nn.hpp"
 
 std::vector<std::vector<float>> strKey(std::string str);
 std::string keyStr(const std::vector<std::vector<float>>& keys);
 std::vector<float> flatten(const std::vector<std::vector<float>>& keys);
+std::string slide(int windowSize, std::string seed, int length, Network& network);
+std::string loadTxt(const std::string& filename);
 
 int main() {
-    Network network({81, 8, 8, 27});
+    int windowSize = 6;
+    Network network({windowSize * 27, 64, 27});
 
-    std::vector<float> i1 = flatten(strKey("yes"));
-    std::vector<float> i2 = flatten(strKey("no "));
+    std::string text = loadTxt("../src/training.txt");
+    if(text.size() <= windowSize) {return 1;}
 
-    std::vector<float> t1 = strKey("y")[0];
-    std::vector<float> t2 = strKey("n")[0];
+    std::vector<std::vector<float>> inputs;
+    std::vector<std::vector<float>> targets;
+    for(int i = 0; i < text.size() - windowSize; i++) {
+        inputs.push_back(flatten(strKey(text.substr(i, windowSize))));
+        targets.push_back(strKey(text.substr(i + windowSize, 1))[0]);
+    }
 
-    int epochs = 10000;
+    int epochs = 2000;
     for(int epoch = 0; epoch < epochs; epoch++) {
-        network.Train(i1, t1, 0.05);
-        network.Train(i2, t2, 0.05);
+        if (epoch % 1000 == 0) {std::cout << "Epochs left: " << (epochs - epoch) << std::endl;}
+        for(int i = 0; i < text.size() - windowSize; i++) {
+            network.Train(inputs[i], targets[i], 0.02f);
+        }
     }
 
     std::cout << "-- Outputs --" << std::endl;
-    std::cout << "Input: \"yes\" -- " << keyStr({network.Forward(i1).back()}) << std::endl;
-    std::cout << "Input: \"no\" -- " << keyStr({network.Forward(i2).back()}) << std::endl;
+    std::cout << "Seed: \"hello\" -- " << slide(windowSize, "hello ", 24, network) << std::endl;
 }
 
 std::vector<std::vector<float>> strKey(std::string str) {
@@ -71,6 +81,23 @@ std::vector<float> flatten(const std::vector<std::vector<float>>& keys) {
     return output;
 }
 
-void slide(int windowSize, std::string seed) {
-    std::vector<float> input = flatten(strKey(seed));
+std::string slide(int windowSize, std::string seed, int length, Network& network) {
+    for(int i = 0; i < length; i++) {
+        std::string window = seed.substr(seed.size() - windowSize);
+        std::vector<float> input = flatten(strKey(window));
+        std::string next = keyStr({network.Forward(input).back()});
+        seed += next;
+    }
+    return seed;
+}
+
+std::string loadTxt(const std::string& filename) {
+    std::ifstream file(filename);
+    if (!file.is_open()) {
+        std::cerr << "Error: Could not open " << filename << std::endl;
+        return "";
+    }
+    std::stringstream buffer;
+    buffer << file.rdbuf();
+    return buffer.str();
 }
