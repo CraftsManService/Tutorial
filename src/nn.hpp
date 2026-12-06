@@ -10,7 +10,7 @@ class Network {
         Network(std::vector<int> architecture) { // arch[0] = input, arch[n] = layers
             std::random_device rd;
             std::mt19937 gen(rd());
-            std::uniform_real_distribution<float> dist(-1.0f, 1.0f);
+            std::uniform_real_distribution<float> dist(-0.1f, 0.1f);
 
             for(int i = 1; i < architecture.size(); i++) {
                 weights.emplace_back();
@@ -36,7 +36,7 @@ class Network {
                     for(int w = 0; w < currentInputs.size(); w++) {
                         sum += weights[i][n * currentInputs.size() + w] * currentInputs[w];
                     }
-                    outputs.push_back(i < weights.size() - 1 ? std::max(0.0f, sum) : std::tanh(sum));
+                    outputs.push_back(i < weights.size() - 1 ? std::max(0.0f, sum) : 1.0f / (1.0f + std::exp(-sum)));
                 }
                 currentInputs = outputs;
                 layerOutputs.push_back(outputs);
@@ -51,8 +51,9 @@ class Network {
             int lastLayer = weights.size() - 1;
 
             for(int i = 0; i < layerOutputs[lastLayer + 1].size(); i++) {
-                float error = targets[i] - layerOutputs[lastLayer + 1][i];
-                deltas[lastLayer].push_back(error * (1 - std::pow(layerOutputs[lastLayer + 1][i], 2)));
+                float out = layerOutputs[lastLayer + 1][i];
+                float error = targets[i] - out;
+                deltas[lastLayer].push_back(error * out * (1.0f - out));
             }
 
             for(int i = lastLayer - 1; i >= 0; i--) {

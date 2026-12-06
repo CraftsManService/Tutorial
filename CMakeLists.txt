@@ -24,6 +24,7 @@ add_executable(AI
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ai.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/nn.hpp
 )
+target_compile_options(AI PRIVATE -O3)
 
 target_link_libraries(Tutorial PRIVATE OpenGL::GL glfw)
 target_link_libraries(2d_Physics PRIVATE OpenGL::GL glfw)
