@@ -9,42 +9,55 @@
 #include <cmath>
 #include "nn.hpp"
 
+std::vector<std::string> vocab;
+
 std::vector<std::vector<float>> strKey(std::string str);
 std::string keyStr(const std::vector<std::vector<float>>& keys, float temp = 1.0f);
 std::vector<float> flatten(const std::vector<std::vector<float>>& keys);
 std::string slide(int windowSize, std::string seed, int length, Network& network,float temp = 1.0f);
 std::string loadTxt(const std::string& filename);
+std::vector<float> wordKey(std::string word);
+std::string keyWord(std::vector<float> key, float temp = 1.0f);
+std::string slideWord(int windowSize, std::vector<std::string> seed, int length, Network& network, float temp = 1.0f);
+std::vector<std::string> tokenize(const std::string& text);
+std::vector<std::string> loadWords(const std::string& filename);
 
 int main() {
-    int windowSize = 8;
-    Network network({windowSize * 27, 192, 27});
+    std::vector<std::string> words = loadWords("../src/training.txt");
+    for(std::string w : words) {
+        if(std::find(vocab.begin(), vocab.end(), w) == vocab.end()) {
+            vocab.push_back(w);
+        }
+    }
 
-    std::string text = loadTxt("../src/training.txt");
-    if(text.size() <= windowSize) {return 1;}
+    int windowSize = 3;
+    Network network({windowSize * (int)vocab.size(), 192, (int)vocab.size()});
 
     std::vector<std::vector<float>> inputs;
     std::vector<std::vector<float>> targets;
-    for(int i = 0; i < text.size() - windowSize; i++) {
-        inputs.push_back(flatten(strKey(text.substr(i, windowSize))));
-        targets.push_back(strKey(text.substr(i + windowSize, 1))[0]);
+    for(int i = 0; i < (int)words.size() - windowSize; i++) {
+        std::vector<std::vector<float>> window;
+        for(int j = 0; j < windowSize; j++) window.push_back(wordKey(words[i + j]));
+        inputs.push_back(flatten(window));
+        targets.push_back(wordKey(words[i + windowSize]));
     }
 
-    int epochs = 7500;
+    int epochs = 2000;
     for(int epoch = 0; epoch < epochs; epoch++) {
-        if (epoch % 500 == 0) {std::cout << "Epochs left: " << (epochs - epoch) << std::endl;}
-        for(int i = 0; i < text.size() - windowSize; i++) {
+        if (epoch % 100 == 0) {std::cout << "Epochs left: " << (epochs - epoch) << std::endl;}
+        for(int i = 0; i < (int)inputs.size(); i++) {
             network.Train(inputs[i], targets[i], 0.02f);
         }
     }
 
     std::cout << "-- Outputs --" << std::endl;
-    std::cout << "Seed: \"quiet hi\" -- Temperature: 0.5 -- " << slide(windowSize, "quiet hi", 40, network, 0.5f) << std::endl;
-    std::cout << "Seed: \"quiet hi\" -- Temperature: 0.0 -- " << slide(windowSize, "quiet hi", 40, network, 0.0f) << std::endl;
+    std::cout << "Seed: \"quiet hills and\" -- Temperature: 0.5 -- " << slideWord(windowSize, tokenize("quiet hills and"), 40, network, 0.5f) << std::endl;
+    std::cout << "Seed: \"quiet hills and\" -- Temperature: 0.0 -- " << slideWord(windowSize, tokenize("quiet hills and"), 40, network, 0.0f) << std::endl;
     for(int i = 0; i < 25; i++) {
         std::string input = "";
         std::cout << "TemuGPT: ";
         std::getline(std::cin, input);
-        std::cout << "\nResponse: " << slide(windowSize, input, 40, network, 0.125f) << "\n" << std::endl;
+        std::cout << "\nResponse: " << slideWord(windowSize, tokenize(input), 40, network, 0.125f) << "\n" << std::endl;
     }
 }
 
@@ -119,3 +132,65 @@ std::string loadTxt(const std::string& filename) {
     buffer << file.rdbuf();
     return buffer.str();
 }
+
+std::vector<float> wordKey(std::string word) {
+    std::vector<float> key(vocab.size(), 0.0f);
+    for(int i = 0; i < vocab.size(); i++) {
+        if(vocab[i] == word) {
+            key[i] = 1.0f;
+            break;
+        }
+    }
+    return key;
+}
+
+std::string keyWord(std::vector<float> key, float temp) {
+    int index = 0;
+    static std::mt19937 gen(std::random_device{}());
+
+        if(temp <= 0) {
+            index = std::distance(key.begin(), std::max_element(key.begin(), key.end()));
+        } else {
+            std::vector<double> w(key.size());
+            std::transform(key.begin(), key.end(), w.begin(), [temp](float x) { 
+                return std::pow(std::max(0.0f, x), 1.0f / temp); 
+            });
+            index = std::discrete_distribution<>(w.begin(), w.end())(gen);
+        }
+    return vocab[index];
+}
+
+std::string slideWord(int windowSize, std::vector<std::string> seed, int length, Network& network, float temp) {
+    std::string output = "";
+    for(auto w : seed) {output += w + ' ';}
+    
+    while((int)seed.size() < windowSize) seed.insert(seed.begin(), "");
+    for(int i = 0; i < length; i++) {
+        std::vector<std::vector<float>> window;
+        for(int w = seed.size() - windowSize; w < seed.size(); w++) {
+            window.push_back(wordKey(seed[w]));
+        }
+        std::string next = keyWord(network.Forward(flatten(window)).back(), temp);
+        seed.push_back(next);
+        output += next + ' ';
+    }
+    return output;
+}
+
+std::vector<std::string> tokenize(const std::string& text) {
+    std::stringstream ss(text);
+    std::vector<std::string> words;
+    std::string raw;
+
+    while (ss >> raw) {
+        std::string clean;
+        for (unsigned char c : raw) {
+            if (std::isalpha(c)) clean += std::tolower(c);
+        }
+        if (!clean.empty()) words.push_back(std::move(clean));
+    }
+
+    return words;
+}
+
+std::vector<std::string> loadWords(const std::string& filename) {return tokenize(loadTxt(filename));}

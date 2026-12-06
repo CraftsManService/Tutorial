@@ -53,7 +53,7 @@ class Network {
             for(int i = 0; i < layerOutputs[lastLayer + 1].size(); i++) {
                 float out = layerOutputs[lastLayer + 1][i];
                 float error = targets[i] - out;
-                deltas[lastLayer].push_back(error * out * (1.0f - out));
+                deltas[lastLayer].push_back(error/* * out * (1.0f - out)*/);
             }
 
             for(int i = lastLayer - 1; i >= 0; i--) {
