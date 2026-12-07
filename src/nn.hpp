@@ -44,7 +44,7 @@ class Network {
             return layerOutputs;
         }
 
-        void Train(std::vector<float> inputs, std::vector<float> targets, float lr) {
+        std::vector<float> Train(std::vector<float> inputs, std::vector<float> targets, float lr) {
             std::vector<std::vector<float>> layerOutputs = Forward(inputs);
 
             std::vector<std::vector<float>> deltas(weights.size());
@@ -66,6 +66,13 @@ class Network {
                 }
             }
 
+            std::vector<float> inputGrad(layerOutputs[0].size(), 0.0f);
+            for(int k = 0; k < inputGrad.size(); k++) {
+                for(int j = 0; j < deltas[0].size(); j++) { // goes through every neuron of the hidden layer
+                    inputGrad[k] += deltas[0][j] * weights[0][j * inputGrad.size() + k];
+                }
+            }
+
             int biasI = 0;
             for (int i = 0; i < weights.size(); i++) {
                 int numInputs = layerOutputs[i].size();
@@ -74,11 +81,12 @@ class Network {
                 for (int n = 0; n < numNeurons; n++) {
                     biases[biasI++] += lr * deltas[i][n];
 
-                for (int w = 0; w < numInputs; w++) {
-                    weights[i][n * numInputs + w] += lr * deltas[i][n] * layerOutputs[i][w];
+                    for (int w = 0; w < numInputs; w++) {
+                        weights[i][n * numInputs + w] += lr * deltas[i][n] * layerOutputs[i][w];
+                    }
                 }
-    }
-}
+            }
+            return inputGrad;
         }
     
     private:
