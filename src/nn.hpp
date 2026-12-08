@@ -36,8 +36,21 @@ class Network {
                     for(int w = 0; w < currentInputs.size(); w++) {
                         sum += weights[i][n * currentInputs.size() + w] * currentInputs[w];
                     }
-                    outputs.push_back(i < weights.size() - 1 ? std::max(0.0f, sum) : 1.0f / (1.0f + std::exp(-sum)));
+                    outputs.push_back(i < weights.size() - 1 ? std::max(0.0f, sum) : sum);
                 }
+
+                if(i == weights.size() - 1) {
+                    float maxVal = *std::max_element(outputs.begin(), outputs.end());
+                    float sumExp = 0.0f;
+                    for(float& val : outputs) { // goes through outputs
+                        val = std::exp(val - maxVal); // e to the power of current val minus max(makes negative), (e^val-max makes a tiny number)
+                        sumExp += val; // total is just all new vals added
+                    }
+                    for(float& val : outputs) {
+                        val /= sumExp;
+                    }
+                }
+
                 currentInputs = outputs;
                 layerOutputs.push_back(outputs);
             }

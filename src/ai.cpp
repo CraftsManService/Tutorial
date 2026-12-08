@@ -44,22 +44,24 @@ int main() {
     Network network({windowSize * embedSize, 192, (int)vocab.size()});
 
     std::vector<std::vector<int>> inputIdx;
-    std::vector<std::vector<float>> targets;
+    std::vector<int> targetIdx;
     for(int i = 0; i < (int)words.size() - windowSize; i++) {
         std::vector<int> idx;
         for(int j = 0; j < windowSize; j++) idx.push_back(wordIndex(words[i + j]));
         inputIdx.push_back(idx);
-        targets.push_back(wordKey(words[i + windowSize]));
+        targetIdx.push_back(wordIndex(words[i + windowSize]));
     }
 
-    int epochs = 2000;
+    int epochs = 1;
     for(int epoch = 0; epoch < epochs; epoch++) {
-        if (epoch % 100 == 0) {std::cout << "Epochs left: " << (epochs - epoch) << std::endl;}
+        if (epoch % 10 == 0) {std::cout << "Epochs left: " << (epochs - epoch) << std::endl;}
         for(int i = 0; i < (int)inputIdx.size(); i++) {
             std::vector<std::vector<float>> window;
             for(int j = 0; j < windowSize; j++) window.push_back(embed[inputIdx[i][j]]);
 
-            std::vector<float> grad = network.Train(flatten(window), targets[i], 0.02f);
+            std::vector<float> target(vocab.size(), 0.0f);
+            target[targetIdx[i]] = 1.0f;
+            std::vector<float> grad = network.Train(flatten(window), target, 0.02f);
 
             for(int j = 0; j < windowSize; j++)
                 for(int d = 0; d < embedSize; d++)
