@@ -11,7 +11,7 @@
 
 std::vector<std::string> vocab;
 std::vector<std::vector<float>> embed; // trained word identifier
-int embedSize = 16; // embed size
+int embedSize = 32; // embed size
 
 std::vector<std::vector<float>> strKey(std::string str);
 std::string keyStr(const std::vector<std::vector<float>>& keys, float temp = 1.0f);
@@ -34,14 +34,14 @@ int main() {
         }
     }
 
-    int windowSize = 3;
+    int windowSize = 5;
 
     std::mt19937 gen(std::random_device{}());
     std::uniform_real_distribution<float> dist(-0.1f, 0.1f);
     embed.assign(vocab.size(), std::vector<float>(embedSize));
 
     for(auto& row : embed) for(float& v : row) v = dist(gen);
-    Network network({windowSize * embedSize, 192, (int)vocab.size()});
+    Network network({windowSize * embedSize, 256, (int)vocab.size()});
 
     std::vector<std::vector<int>> inputIdx;
     std::vector<int> targetIdx;
@@ -52,9 +52,9 @@ int main() {
         targetIdx.push_back(wordIndex(words[i + windowSize]));
     }
 
-    int epochs = 1;
+    int epochs = 45;
     for(int epoch = 0; epoch < epochs; epoch++) {
-        if (epoch % 10 == 0) {std::cout << "Epochs left: " << (epochs - epoch) << std::endl;}
+        if (epoch % 1 == 0) {std::cout << "Epochs left: " << (epochs - epoch) << std::endl;}
         for(int i = 0; i < (int)inputIdx.size(); i++) {
             std::vector<std::vector<float>> window;
             for(int j = 0; j < windowSize; j++) window.push_back(embed[inputIdx[i][j]]);
