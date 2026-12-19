@@ -26,5 +26,12 @@ add_executable(AI
 )
 target_compile_options(AI PRIVATE -O3)
 
+add_executable(Chess
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/chess.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/gl.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/stb_image_implementation.cpp
+)
+
 target_link_libraries(Tutorial PRIVATE OpenGL::GL glfw)
 target_link_libraries(2d_Physics PRIVATE OpenGL::GL glfw)
+target_link_libraries(Chess PRIVATE OpenGL::GL glfw)
