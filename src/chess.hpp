@@ -77,6 +77,62 @@ class Rectangle {
             glBindVertexArray(0);
         }
 
+        int checkPiece(glm::vec2 index) {
+            const float epilson = 0.001f;
+
+            float col = index.x;
+            float row = index.y;
+
+            float x = -1.125 + (col * 0.25f); // adds an initial offset and adds 0.25f per tile
+            float y = -1.125 + (row * 0.25f); // adds an initial offset and adds 0.25f per tile
+
+            for(auto& rect : rectangles) {
+                if (rect.textureID == 13 || rect.textureID == 14) {
+                    continue;
+                }
+
+                if(rect.position.x <= x + epilson && rect.position.x >= x - epilson) {
+                    if(rect.position.y <= y + epilson && rect.position.y >= y - epilson) {
+                        return rect.textureID;
+                    }
+                }
+            }
+            return 0;
+        }
+
+        void move(glm::vec2 index, glm::vec2 position) {
+            const float epilson = 0.001f;
+
+            float col = index.x;
+            float row = index.y;
+
+            float x = -1.125 + (col * 0.25f); // adds an initial offset and adds 0.25f per tile
+            float y = -1.125 + (row * 0.25f); // adds an initial offset and adds 0.25f per tile
+
+            float newX = -1.125 + (position.x * 0.25f);
+            float newY = -1.125 + (position.y * 0.25f);
+
+            for(int i = 0; i < rectangles.size(); i++) {
+                if (rectangles[i].textureID == 13 || rectangles[i].textureID == 14) {
+                    continue;
+                }
+
+                if(rectangles[i].position.x <= newX + epilson && rectangles[i].position.x >= newX - epilson) {
+                    if(rectangles[i].position.y <= newY + epilson && rectangles[i].position.y >= newY - epilson) {
+                        rectangles.erase(rectangles.begin() + i);
+                        i--;
+                        continue;
+                    }
+                }
+
+                if(rectangles[i].position.x <= x + epilson && rectangles[i].position.x >= x - epilson) {
+                    if(rectangles[i].position.y <= y + epilson && rectangles[i].position.y >= y - epilson) {
+                        rectangles[i].position = glm::vec2(newX, newY);
+                    }
+                }
+            }
+        }
+
     private:
         unsigned int VAO, VBO, EBO;
         struct Piece {

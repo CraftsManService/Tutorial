@@ -4,6 +4,11 @@
 #include "shader.hpp"
 #include "chess.hpp"
 
+bool click(GLFWwindow* window);
+glm::vec2 cursorPos(GLFWwindow* window);
+glm::vec2 cursorTile(GLFWwindow* window, glm::vec2 cursorPos);
+void move(Rectangle &rectangle, GLFWwindow* window);
+
 int main() {
     glfwInit();
     GLFWwindow* window = glfwCreateWindow(800, 800, "Chess", NULL, NULL);
@@ -47,11 +52,82 @@ int main() {
 
     while (!glfwWindowShouldClose(window)) {
         glClear(GL_COLOR_BUFFER_BIT);
+
         pieces.Draw(shader);
+        move(pieces, window);
+
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
 
     glfwTerminate();
     return 0;
+}
+
+bool click(GLFWwindow* window) {
+    if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS) {
+        return true;
+    }
+    return false;
+}
+
+glm::vec2 cursorPos(GLFWwindow* window) {
+    double xpos, ypos;
+    glfwGetCursorPos(window, &xpos, &ypos);
+    glm::vec2 cursorPos(static_cast<float>(xpos), static_cast<float>(ypos));
+    
+    return cursorPos;
+}
+
+glm::vec2 cursorTile(GLFWwindow* window, glm::vec2 cursorPos) {
+    int width, height;
+    glfwGetWindowSize(window, &width, &height); // Gets width and height
+
+    // Tile Size
+    float tileWidth = width / 8.0f;
+    float tileHeight = height / 8.0f;
+
+    int col = static_cast<int>(cursorPos.x / tileWidth) + 1; // see how many tiles are to the left of the cursor and adding one
+    int row = static_cast<int>((height - cursorPos.y) / tileHeight) + 1; // see how many tiles are below the cursor and adding one, first subtract to flip coords
+
+    glm::vec2 index(col, row);
+    return index;
+}
+
+void move(Rectangle &rectangle, GLFWwindow* window) {
+    static bool firstClick = false;
+    static bool wasClicked = false;
+    static bool whiteTurn = true;
+    static glm::vec2 firstTile(0.0f, 0.0f);
+
+    bool isClicked = click(window);
+
+    if(isClicked && !wasClicked) {
+        if(firstClick == false) {firstTile = cursorTile(window, cursorPos(window));}
+
+        glm::vec2 tile = cursorTile(window, cursorPos(window));
+        int piece = rectangle.checkPiece(tile);
+
+        bool isWhitePiece = (piece >= 1 && piece <= 6);
+        bool isBlackPiece = (piece >= 7 && piece <= 12);
+
+        bool rightTurn = (whiteTurn && piece >= 1 && piece <= 6) || (!whiteTurn && piece >= 7 && piece <= 12);
+
+        if(firstClick == false) {
+            if(piece != 0 && rightTurn) {
+                firstClick = true;
+            }
+        } else {
+            if(tile != firstTile && !rightTurn) {
+                rectangle.move(firstTile, tile);
+                whiteTurn = !whiteTurn;
+                firstClick = false;
+            } else if(tile != firstTile && rightTurn) {
+                firstTile = tile;
+            } else {
+                firstClick = false;
+            }
+        }
+    }
+    wasClicked = isClicked;
 }
