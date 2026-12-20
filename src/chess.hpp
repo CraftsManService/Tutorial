@@ -52,8 +52,8 @@ class Rectangle {
             glBindVertexArray(VAO);
             for(int i = 0; i < rectangles.size(); i++) {
                 glm::mat4 model = glm::mat4(1.0f);
-                model = glm::translate(model, glm::vec3(rectangles[i].x, rectangles[i].y, 0.0f));
-                model = glm::scale(model, glm::vec3(rectangles[i].z, rectangles[i].w, 1.0f));
+                model = glm::translate(model, glm::vec3(rectangles[i].position.x, rectangles[i].position.y, 0.0f));
+                model = glm::scale(model, glm::vec3(rectangles[i].size.x, rectangles[i].size.y, 1.0f));
                 shader.setMat4("model", model);
                 glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
             }
@@ -61,7 +61,12 @@ class Rectangle {
 
     private:
         unsigned int VAO, VBO, EBO;
-        std::vector<glm::vec4> rectangles; 
+        struct Piece {
+            glm::vec2 position;
+            glm::vec2 size;
+            unsigned int textureID;
+        };
+        std::vector<Piece> rectangles; 
 };
 
 #endif
