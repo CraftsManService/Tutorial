@@ -18,15 +18,15 @@ int main() {
     Shader shader("../src/piece.vs", "../src/piece.fs");
     Rectangle pieces(glm::vec2(800, 800));
 
-    const char* files[14] = {
+    const char* files[16] = {
         "../src/images/wp.png", "../src/images/wr.png", "../src/images/wn.png", "../src/images/wb.png", "../src/images/wq.png", "../src/images/wk.png",
         "../src/images/bp.png", "../src/images/br.png", "../src/images/bn.png", "../src/images/bb.png", "../src/images/bq.png", "../src/images/bk.png",
-        "../src/images/light.png", "../src/images/dark.png"
+        "../src/images/light.png", "../src/images/dark.png", "../src/images/yellow.png", "../src/images/red.png"
     };
-    unsigned int tex[14];
+    unsigned int tex[16];
     stbi_set_flip_vertically_on_load(true);
 
-    for (int i = 0; i < 14; i++) {
+    for (int i = 0; i < 16; i++) {
         glGenTextures(1, &tex[i]); // Puts 1 texture ID into the slot
         glBindTexture(GL_TEXTURE_2D, tex[i]); // Activates that texture ID
         int w, h, ch; // Width, Height, Color Channel
@@ -116,14 +116,20 @@ void move(Rectangle &rectangle, GLFWwindow* window) {
         if(firstClick == false) {
             if(piece != 0 && rightTurn) {
                 firstClick = true;
+                rectangle.setTile(firstTile, 15); // sets tile to yellow
             }
         } else {
-            if(tile != firstTile && !rightTurn) {
+            rectangle.setTile(firstTile, (static_cast<int>(firstTile.x + firstTile.y) % 2 == 0) ? 14 : 13); // resets tile back to normal
+
+            if(tile != firstTile && !rightTurn && rectangle.legalMove(firstTile, tile)) {
                 rectangle.move(firstTile, tile);
+                rectangle.safeKing(whiteTurn); // clears old red
                 whiteTurn = !whiteTurn;
                 firstClick = false;
+                rectangle.safeKing(whiteTurn); // puts back red if not moved king after yellow
             } else if(tile != firstTile && rightTurn) {
                 firstTile = tile;
+                rectangle.setTile(firstTile, 15); // sets tile to yellow
             } else {
                 firstClick = false;
             }
