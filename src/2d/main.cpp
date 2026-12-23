@@ -13,7 +13,7 @@
 
 int main() {
     glfwInit();
-    GLFWwindow* window = glfwCreateWindow(800, 800, "Chess", NULL, NULL);
+    GLFWwindow* window = glfwCreateWindow(800, 800, "2d", NULL, NULL);
     glfwMakeContextCurrent(window);
     gladLoadGL(glfwGetProcAddress);
 
@@ -21,13 +21,15 @@ int main() {
     engine2D engine(window);
 
 
-    const char* files[4] = {
+    const char* files[9] = {
         "../src/images/idle1.png", "../src/images/idle2.png", "../src/images/idle3.png", "../src/images/idle4.png",
+        "../src/images/walk1.png", "../src/images/walk2.png", "../src/images/walk3.png", "../src/images/walk4.png",
+        "../src/images/dirt_platform3.png"
     };
-    unsigned int tex[4];
+    unsigned int tex[9];
     stbi_set_flip_vertically_on_load(true);
 
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 9; i++) {
         glGenTextures(1, &tex[i]); // Puts 1 texture ID into the slot
         glBindTexture(GL_TEXTURE_2D, tex[i]); // Activates that texture ID
         int w, h, ch; // Width, Height, Color Channel
@@ -41,14 +43,23 @@ int main() {
     }
 
 
-    engine.rect(glm::vec2(0.0f, 0.0f), glm::vec2(0.2f, 0.2f), 1);
+    engine.rect(glm::vec2(0.0f, 0.0f), glm::vec2(0.2f, 0.2f), 1); // player
 
+    engine.rect(glm::vec2(0.0f, -0.3f), glm::vec2(0.31875f, 0.125f), 9);
+
+    float deltaTime = 0.0f;
+    float lastFrame = static_cast<float>(glfwGetTime());
     while (!glfwWindowShouldClose(window)) {
+        float currentFrame = static_cast<float>(glfwGetTime());
+        deltaTime = currentFrame - lastFrame;
+        lastFrame = currentFrame;
+
         glClear(GL_COLOR_BUFFER_BIT);
 
         //render
         engine.draw(shader);
-        engine.animatePlayer();
+        // engine.animatePlayer(deltaTime);
+        engine.input(deltaTime, window);
 
         glfwSwapBuffers(window);
         glfwPollEvents();

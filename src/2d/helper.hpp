@@ -67,28 +67,107 @@ class engine2D {
             shader.setInt("modelTexture", 0); // sets the model to use the first slot
             glBindVertexArray(VAO); // activates previous setup
 
-            for(int i = 0; i < rectangles.size(); i++) { // loops through rectangles
+            for(int i = (int)rectangles.size() - 1; i >= 0; i--) { // loops through rectangles
                 glBindTexture(GL_TEXTURE_2D, rectangles[i].textureID); // binds texture assigned to that number, next drawn thing will have it
                 glm::mat4 model = glm::mat4(1.0f); // empty model
                 model = glm::translate(model, glm::vec3(rectangles[i].position.x, rectangles[i].position.y, 0.0f)); // moved to position
-                model = glm::scale(model, glm::vec3(rectangles[i].size.x, rectangles[i].size.y, 1.0f)); // scaled appropriatly
+                
+                float width = rectangles[i].size.x;
+                if(rectangles[i].facingLeft) {width = -width;} // negative = mirrored
+
+                model = glm::scale(model, glm::vec3(width, rectangles[i].size.y, 1.0f)); // scaled appropriatly
                 shader.setMat4("model", model); // sets model inside shader
                 glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0); // draws rectangle
             }
             glBindVertexArray(0); // unbinds
         }
 
-        void animatePlayer(int animation = 0) {
+        void animatePlayer(float deltaTime, int animation = 0) {
             static int idleFrame = 0;
+            static int walkFrame = 0;
+
+            static float timer = 0.0f;
             for(auto& rect : rectangles) {
                 if(rect.identifier == 0 && animation == 0) {
-                    idleFrame++;
-                    if(idleFrame % 320 == 0) {
-                        rect.textureID = idleFrame/320;
+                    timer += deltaTime;
+                    if(timer >= 0.25f) {
+                        idleFrame++;
+                        if(idleFrame > 4) {idleFrame = 1;}
+                        rect.textureID = idleFrame;
+                        timer = 0.0f;
+                    }
+                } else if(rect.identifier == 0 && animation == 1) {
+                    timer += deltaTime;
+                    if(timer >= 0.15f) {
+                        walkFrame++;
+                        if(walkFrame > 4) {walkFrame = 1;}
+                        rect.textureID = walkFrame + 4;
+                        timer = 0.0f;
                     }
                 }
             }
-            if(idleFrame >= 1280) {idleFrame = 0;}
+        }
+
+        void input(float deltaTime, GLFWwindow* window) {
+            glm::vec2 velocity(0.0f, 0.0f);
+            model* player = nullptr;
+            for(auto& rect : rectangles) {if(rect.identifier == 0) {player = &rect;}}
+            int animation = 0;
+
+            static float gravity = 0.0f;
+            static bool grounded = false;
+
+            if(glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS) {velocity.x = -0.5f * deltaTime; animation = 1; if(player) {player->facingLeft = true;}}
+            if(glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS) {velocity.x = 0.5f * deltaTime; animation = 1; if(player) {player->facingLeft = false;}}
+            if(glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS && grounded) {grounded = false; gravity = 1.0f;}
+
+            animatePlayer(deltaTime, animation);
+
+            gravity -= 3.0f * deltaTime;
+            velocity.y = gravity * deltaTime;
+
+            if(player) {player->position += velocity;}
+            for(auto& rect : rectangles) {
+                if(rect.identifier == 0) continue;
+
+                float playerTop = player->position.y + 0.1f;
+                float playerBottom = player->position.y - 0.1f;
+                float playerRight = player->position.x + 0.08f;
+                float playerLeft = player->position.x - 0.08f;
+
+                float rectTop = rect.position.y + rect.size.y;
+                float rectBottom = rect.position.y - rect.size.y;
+                float rectRight = rect.position.x + rect.size.x;
+                float rectLeft = rect.position.x - rect.size.x;
+
+                bool collisionX = playerRight >= rectLeft && playerLeft <= rectRight;
+                bool collisionY = playerBottom <= rectTop && playerTop >= rectBottom;
+
+                if(collisionX && collisionY) {
+                    float overlapX = std::min(playerRight - rectLeft, rectRight - playerLeft);
+                    float overlapY = std::min(playerTop - rectBottom, rectTop - playerBottom);
+
+                    if (overlapX < overlapY) { // horizontal
+                        if(player->position.x < rect.position.x) { // left
+                            player->position.x = rectLeft - 0.08f;
+                            velocity.x = 0.0f;
+                        } else { // right
+                            player->position.x = rectRight + 0.08f;
+                            velocity.x = 0.0f;
+                        }
+                    } else { // vertical
+                        if(player->position.y > rect.position.y && velocity.y <= 0.0f) { // top
+                            grounded = true;
+                            player->position.y = rectTop + 0.1f;
+                            velocity.y = 0.0f;
+                            gravity = 0.0f;
+                        } else if(velocity.y > 0.0f) { // bottom
+                            player->position.y = rectBottom - 0.1f;
+                            velocity.y = 0.0f;
+                        }
+                    }
+                }
+            }
         }
 
     private:
@@ -101,6 +180,7 @@ class engine2D {
             glm::vec2 size;
             unsigned int textureID;
             int identifier;
+            bool facingLeft = false;
         };
         std::vector<model> rectangles;
 };

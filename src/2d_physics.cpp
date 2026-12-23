@@ -12,7 +12,6 @@
 #include "obj_2d.hpp"
 
 float deltaTime = 0.0f;
-float lastFrame = 0.0f;
 
 void frame_buffer_size_callback(GLFWwindow* window, int width, int height);
 
