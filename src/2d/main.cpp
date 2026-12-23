@@ -21,13 +21,13 @@ int main() {
     engine2D engine(window);
 
 
-    const char* files[1] = {
-        "../src/images/idle1.png"
+    const char* files[4] = {
+        "../src/images/idle1.png", "../src/images/idle2.png", "../src/images/idle3.png", "../src/images/idle4.png",
     };
-    unsigned int tex[1];
+    unsigned int tex[4];
     stbi_set_flip_vertically_on_load(true);
 
-    for (int i = 0; i < 1; i++) {
+    for (int i = 0; i < 4; i++) {
         glGenTextures(1, &tex[i]); // Puts 1 texture ID into the slot
         glBindTexture(GL_TEXTURE_2D, tex[i]); // Activates that texture ID
         int w, h, ch; // Width, Height, Color Channel
@@ -48,6 +48,7 @@ int main() {
 
         //render
         engine.draw(shader);
+        engine.animatePlayer();
 
         glfwSwapBuffers(window);
         glfwPollEvents();

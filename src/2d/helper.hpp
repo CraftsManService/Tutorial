@@ -57,7 +57,8 @@ class engine2D {
         }
 
         void rect(glm::vec2 pos, glm::vec2 size, unsigned int textureID) {
-            rectangles.push_back({pos, size, textureID});
+            rectangles.push_back({pos, size, textureID, currentIdentifier});
+            currentIdentifier++;
         }
 
         void draw(Shader &shader) {
@@ -77,14 +78,29 @@ class engine2D {
             glBindVertexArray(0); // unbinds
         }
 
+        void animatePlayer(int animation = 0) {
+            static int idleFrame = 0;
+            for(auto& rect : rectangles) {
+                if(rect.identifier == 0 && animation == 0) {
+                    idleFrame++;
+                    if(idleFrame % 320 == 0) {
+                        rect.textureID = idleFrame/320;
+                    }
+                }
+            }
+            if(idleFrame >= 1280) {idleFrame = 0;}
+        }
+
     private:
         unsigned int VAO, VBO, EBO;
         int scrWidth;
         int scrHeight;
+        int currentIdentifier = 0;
         struct model {
             glm::vec2 position;
             glm::vec2 size;
             unsigned int textureID;
+            int identifier;
         };
         std::vector<model> rectangles;
 };
