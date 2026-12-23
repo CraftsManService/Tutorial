@@ -35,6 +35,8 @@ add_executable(Chess
 add_executable(2d
     ${CMAKE_CURRENT_SOURCE_DIR}/src/2d/main.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/2d/helper.hpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/gl.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/stb_image_implementation.cpp
 )
 
 target_link_libraries(Tutorial PRIVATE OpenGL::GL glfw)

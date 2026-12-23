@@ -7,7 +7,7 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
-#include "shader.hpp"
+#include "../shader.hpp"
 
 class engine2D {
     public:
@@ -63,7 +63,7 @@ class engine2D {
         void draw(Shader &shader) {
             shader.use(); // uses shader
             glActiveTexture(GL_TEXTURE0); // sets all shaders to the first slot
-            shader.setInt("model", 0); // sets the model to use the first slot
+            shader.setInt("modelTexture", 0); // sets the model to use the first slot
             glBindVertexArray(VAO); // activates previous setup
 
             for(int i = 0; i < rectangles.size(); i++) { // loops through rectangles
