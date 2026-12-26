@@ -21,15 +21,16 @@ int main() {
     engine2D engine(window);
 
 
-    const char* files[9] = {
+    const char* files[14] = {
         "../src/images/idle1.png", "../src/images/idle2.png", "../src/images/idle3.png", "../src/images/idle4.png",
         "../src/images/walk1.png", "../src/images/walk2.png", "../src/images/walk3.png", "../src/images/walk4.png",
-        "../src/images/dirt_platform3.png"
+        "../src/images/dirt_platform3.png", "../src/images/attack1.png", "../src/images/attack2.png", "../src/images/attack3.png", "../src/images/attack4.png",
+        "../src/images/attack5.png"
     };
-    unsigned int tex[9];
+    unsigned int tex[14];
     stbi_set_flip_vertically_on_load(true);
 
-    for (int i = 0; i < 9; i++) {
+    for (int i = 0; i < 14; i++) {
         glGenTextures(1, &tex[i]); // Puts 1 texture ID into the slot
         glBindTexture(GL_TEXTURE_2D, tex[i]); // Activates that texture ID
         int w, h, ch; // Width, Height, Color Channel

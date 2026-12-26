@@ -120,8 +120,10 @@ class engine2D {
             if(glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS) {velocity.x = -0.5f * deltaTime; animation = 1; if(player) {player->facingLeft = true;}}
             if(glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS) {velocity.x = 0.5f * deltaTime; animation = 1; if(player) {player->facingLeft = false;}}
             if(glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS && grounded) {grounded = false; gravity = 1.0f;}
+            static float attack = 1.0f; if(glfwGetKey(window, GLFW_KEY_Z) == GLFW_PRESS && attack >= 0.75f) {attack = 0.0f;} // makes a timer that only activates before the first frame
 
             animatePlayer(deltaTime, animation);
+            if(attack < 0.5f) {player->textureID = 10 + (int)(attack / 0.1f); velocity.x = 0.0f;} attack += deltaTime; // ticks down from deltaTime, every 0.15 seconds it ticks the animation
 
             gravity -= 3.0f * deltaTime;
             velocity.y = gravity * deltaTime;
