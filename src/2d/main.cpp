@@ -44,12 +44,14 @@ int main() {
         stbi_image_free(data);
     }
 
-
+    // player
     engine.rect(glm::vec2(0.0f, 0.0f), glm::vec2(0.2f, 0.2f), 1, glm::vec2(0.4f, 0.5f)); // player -- identifier: 0
 
-    engine.rect(glm::vec2(0.0f, -0.3f), glm::vec2(0.31875f, 0.125f), 9); // floor -- identifier: 1
+    // enemies
+    engine.rect(glm::vec2(0.25f, 0.0f), glm::vec2(0.2f, 0.2f), 15, glm::vec2(0.4f, 0.5f)); // sapling -- identifier: 1
 
-    engine.rect(glm::vec2(0.5f, 0.0f), glm::vec2(0.2f, 0.2f), 15, glm::vec2(0.4f, 0.5f)); // sapling -- identifier: 2
+    // objects
+    engine.rect(glm::vec2(0.0f, -0.3f), glm::vec2(0.31875f, 0.125f), 9); // floor -- identifier: 2
 
     float deltaTime = 0.0f;
     float lastFrame = static_cast<float>(glfwGetTime());
@@ -63,7 +65,7 @@ int main() {
         //render
         engine.draw(shader, camera);
         engine.input(deltaTime, window, camera); // player input
-        engine.physics(deltaTime, window, 2); // sapling physics
+        engine.physics(deltaTime, window, 1); // sapling physics
 
         glfwSwapBuffers(window);
         glfwPollEvents();
