@@ -48,7 +48,7 @@ int main() {
     engine.rect(glm::vec2(0.0f, 0.0f), glm::vec2(0.2f, 0.2f), 1, glm::vec2(0.4f, 0.5f)); // player -- identifier: 0
 
     // enemies
-    engine.rect(glm::vec2(0.25f, 0.0f), glm::vec2(0.2f, 0.2f), 15, glm::vec2(0.4f, 0.5f)); // sapling -- identifier: 1
+    engine.rect(glm::vec2(0.25f, 0.0f), glm::vec2(0.2f, 0.2f), 15, glm::vec2(0.4f, 0.75f)); // sapling -- identifier: 1
 
     // objects
     engine.rect(glm::vec2(0.0f, -0.3f), glm::vec2(0.31875f, 0.125f), 9); // floor -- identifier: 2
