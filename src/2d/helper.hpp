@@ -173,7 +173,7 @@ class engine2D {
                     if(rect.canCollide) {continue;} // don't damage walls
                     if((rect.position.x < player->position.x) != player->facingLeft) {continue;} // it's behind you
                     float distance = std::abs(glm::distance(player->position, rect.position));
-                    if(distance < 0.5f) {
+                    if(distance < 0.3f) {
                         rect.hp -= playerDamage; rect.hurtTime = 0.2f;
                         rect.velocity.x = player->position.x < rect.position.x ? 0.5f : -0.5f; // push away
                         rect.velocity.y = 0.25f;                                              // tiny hop
@@ -261,7 +261,7 @@ class engine2D {
             for(auto& rect : rectangles) {if(rect.identifier == 0) {player = &rect;} if(rect.identifier == identifier) {enemy = &rect;}}
 
             if(player && enemy) {
-                if(player->collision == enemy->identifier && enemy->hp > 0) {
+                if(player->collision == enemy->identifier && enemy->hp > 0 && player->hurtTime <= 0.0f) {
                     player->velocity.x = player->position.x < enemy->position.x ? -0.5f : 0.5f; // 2x sideways
                     player->velocity.y = 0.25f;                                                  // tiny hop
                     player->grounded = false;
@@ -277,7 +277,7 @@ class engine2D {
             if(player) {
                 for(auto& rect : rectangles) {
                     if(rect.entityType != entityType) {continue;}
-                    if(player->collision == rect.identifier && rect.hp > 0) {
+                    if(player->collision == rect.identifier && rect.hp > 0 && player->hurtTime <= 0.0f) {
                         player->velocity.x = player->position.x < rect.position.x ? -0.5f : 0.5f; // 2x sideways
                         player->velocity.y = 0.25f;                                                  // tiny hop
                         player->grounded = false;
