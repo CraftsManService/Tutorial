@@ -18,19 +18,20 @@ int main() {
     gladLoadGL(glfwGetProcAddress);
 
     Shader shader("../src/2d/shader.vs", "../src/2d/shader.fs");
+    Camera2D camera(2.0f, 2.0f);
     engine2D engine(window);
 
 
-    const char* files[14] = {
+    const char* files[15] = {
         "../src/images/idle1.png", "../src/images/idle2.png", "../src/images/idle3.png", "../src/images/idle4.png",
         "../src/images/walk1.png", "../src/images/walk2.png", "../src/images/walk3.png", "../src/images/walk4.png",
         "../src/images/dirt_platform3.png", "../src/images/attack1.png", "../src/images/attack2.png", "../src/images/attack3.png", "../src/images/attack4.png",
-        "../src/images/attack5.png"
+        "../src/images/attack5.png", "../src/images/sapling/sapling_idle1.png"
     };
-    unsigned int tex[14];
+    unsigned int tex[15];
     stbi_set_flip_vertically_on_load(true);
 
-    for (int i = 0; i < 14; i++) {
+    for (int i = 0; i < 15; i++) {
         glGenTextures(1, &tex[i]); // Puts 1 texture ID into the slot
         glBindTexture(GL_TEXTURE_2D, tex[i]); // Activates that texture ID
         int w, h, ch; // Width, Height, Color Channel
@@ -44,9 +45,11 @@ int main() {
     }
 
 
-    engine.rect(glm::vec2(0.0f, 0.0f), glm::vec2(0.2f, 0.2f), 1); // player
+    engine.rect(glm::vec2(0.0f, 0.0f), glm::vec2(0.2f, 0.2f), 1, glm::vec2(0.4f, 0.5f)); // player -- identifier: 0
 
-    engine.rect(glm::vec2(0.0f, -0.3f), glm::vec2(0.31875f, 0.125f), 9);
+    engine.rect(glm::vec2(0.0f, -0.3f), glm::vec2(0.31875f, 0.125f), 9); // floor -- identifier: 1
+
+    engine.rect(glm::vec2(0.5f, 0.0f), glm::vec2(0.2f, 0.2f), 15, glm::vec2(0.4f, 0.5f)); // sapling -- identifier: 2
 
     float deltaTime = 0.0f;
     float lastFrame = static_cast<float>(glfwGetTime());
@@ -58,9 +61,9 @@ int main() {
         glClear(GL_COLOR_BUFFER_BIT);
 
         //render
-        engine.draw(shader);
-        // engine.animatePlayer(deltaTime);
-        engine.input(deltaTime, window);
+        engine.draw(shader, camera);
+        engine.input(deltaTime, window, camera); // player input
+        engine.physics(deltaTime, window, 2); // sapling physics
 
         glfwSwapBuffers(window);
         glfwPollEvents();

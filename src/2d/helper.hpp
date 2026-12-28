@@ -9,6 +9,42 @@
 #include <glm/gtc/type_ptr.hpp>
 #include "../shader.hpp"
 
+class Camera2D {
+public:
+    glm::vec2 position; // position
+    float zoom; // zoom
+
+    Camera2D(float width, float height) // constructor
+        : position(0.0f, 0.0f), zoom(1.0f) 
+    {
+        m_Width = width; // sets member width
+        m_Height = height; // sets member height
+        updateMatrices(); // sets up the matrices
+    }
+
+    void updateMatrices() {
+        float left   = position.x - (m_Width  / 2.0f) / zoom; // gets the left
+        float right  = position.x + (m_Width  / 2.0f) / zoom; // gets the right
+        float bottom = position.y - (m_Height / 2.0f) / zoom; // gets the bottom
+        float top    = position.y + (m_Height / 2.0f) / zoom; // gets the top
+
+        m_ViewProjectionMatrix = glm::ortho(left, right, bottom, top, -1.0f, 1.0f); // sets the view projection matrix
+    }
+
+    void move(const glm::vec2& offset) { position += offset; updateMatrices(); } // moves camera
+    void setPosition(const glm::vec2& newPos) { position = newPos; updateMatrices(); } // sets camera
+    void setZoom(float newZoom) { zoom = newZoom; updateMatrices(); } // sets zoom
+
+    glm::mat4 getViewProjectionMatrix() const { return m_ViewProjectionMatrix; } // returns view projection matrix
+
+private:
+    float m_Width;
+    float m_Height;
+    glm::mat4 m_ViewProjectionMatrix;
+};
+
+#endif
+
 class engine2D {
     public:
         engine2D(GLFWwindow* window) {
@@ -56,15 +92,16 @@ class engine2D {
             glBindVertexArray(0); // Finishes VAO
         }
 
-        void rect(glm::vec2 pos, glm::vec2 size, unsigned int textureID) {
-            rectangles.push_back({pos, size, textureID, currentIdentifier});
+        void rect(glm::vec2 pos, glm::vec2 size, unsigned int textureID, glm::vec2 hitbox = glm::vec2(1.0f, 1.0f)) {
+            rectangles.push_back({pos, size, textureID, currentIdentifier, hitbox});
             currentIdentifier++;
         }
 
-        void draw(Shader &shader) {
+        void draw(Shader &shader, Camera2D &camera) {
             shader.use(); // uses shader
             glActiveTexture(GL_TEXTURE0); // sets all shaders to the first slot
             shader.setInt("modelTexture", 0); // sets the model to use the first slot
+            shader.setMat4("camera", camera.getViewProjectionMatrix());
             glBindVertexArray(VAO); // activates previous setup
 
             for(int i = (int)rectangles.size() - 1; i >= 0; i--) { // loops through rectangles
@@ -108,64 +145,74 @@ class engine2D {
             }
         }
 
-        void input(float deltaTime, GLFWwindow* window) {
-            glm::vec2 velocity(0.0f, 0.0f);
+        void input(float deltaTime, GLFWwindow* window, Camera2D &camera) {
             model* player = nullptr;
             for(auto& rect : rectangles) {if(rect.identifier == 0) {player = &rect;}}
+            player->velocity.x = 0.0f;
             int animation = 0;
 
-            static float gravity = 0.0f;
-            static bool grounded = false;
-
-            if(glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS) {velocity.x = -0.5f * deltaTime; animation = 1; if(player) {player->facingLeft = true;}}
-            if(glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS) {velocity.x = 0.5f * deltaTime; animation = 1; if(player) {player->facingLeft = false;}}
-            if(glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS && grounded) {grounded = false; gravity = 1.0f;}
+            if(glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS) {player->velocity.x = -0.5f; animation = 1; if(player) {player->facingLeft = true;}}
+            if(glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS) {player->velocity.x = 0.5f; animation = 1; if(player) {player->facingLeft = false;}}
+            if(glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS && player->grounded) {player->grounded = false; player->velocity.y = 1.0f;}
             static float attack = 1.0f; if(glfwGetKey(window, GLFW_KEY_Z) == GLFW_PRESS && attack >= 0.75f) {attack = 0.0f;} // makes a timer that only activates before the first frame
 
             animatePlayer(deltaTime, animation);
-            if(attack < 0.5f) {player->textureID = 10 + (int)(attack / 0.1f); velocity.x = 0.0f;} attack += deltaTime; // ticks down from deltaTime, every 0.15 seconds it ticks the animation
+            if(attack < 0.5f) {player->textureID = 10 + (int)(attack / 0.1f); player->velocity.x = 0.0f;} attack += deltaTime; // ticks down from deltaTime, every 0.15 seconds it ticks the animation
 
-            gravity -= 3.0f * deltaTime;
-            velocity.y = gravity * deltaTime;
+            physics(deltaTime, window, 0);
+            camera.setPosition(player->position); // sets camera to player position
+        }
 
-            if(player) {player->position += velocity;}
+        void physics(float deltaTime, GLFWwindow* window, int identifier) {
+            model* entity = nullptr;
+            for(auto& rect : rectangles) {if(rect.identifier == identifier) {entity = &rect;}}
+            entity->velocity.y -= 3.0f * deltaTime;
+
+            float entityHalfX = entity->size.x * entity->hitbox.x;
+            float entityHalfY = entity->size.y * entity->hitbox.y;
+
+            if(entity) {entity->position += entity->velocity * deltaTime;}
+            entity->grounded = false;
             for(auto& rect : rectangles) {
-                if(rect.identifier == 0) continue;
+                if(rect.identifier == identifier) continue;
 
-                float playerTop = player->position.y + 0.1f;
-                float playerBottom = player->position.y - 0.1f;
-                float playerRight = player->position.x + 0.08f;
-                float playerLeft = player->position.x - 0.08f;
+                float rectHalfX = rect.size.x * rect.hitbox.x;
+                float rectHalfY = rect.size.y * rect.hitbox.y;
 
-                float rectTop = rect.position.y + rect.size.y;
-                float rectBottom = rect.position.y - rect.size.y;
-                float rectRight = rect.position.x + rect.size.x;
-                float rectLeft = rect.position.x - rect.size.x;
+                float entityTop = entity->position.y + entityHalfY;
+                float entityBottom = entity->position.y - entityHalfY;
+                float entityRight = entity->position.x + entityHalfX;
+                float entityLeft = entity->position.x - entityHalfX;
 
-                bool collisionX = playerRight >= rectLeft && playerLeft <= rectRight;
-                bool collisionY = playerBottom <= rectTop && playerTop >= rectBottom;
+                float rectTop = rect.position.y + rectHalfY;
+                float rectBottom = rect.position.y - rectHalfY;
+                float rectRight = rect.position.x + rectHalfX;
+                float rectLeft = rect.position.x - rectHalfX;
+
+                bool collisionX = entityRight >= rectLeft && entityLeft <= rectRight;
+                bool collisionY = entityBottom <= rectTop && entityTop >= rectBottom;
 
                 if(collisionX && collisionY) {
-                    float overlapX = std::min(playerRight - rectLeft, rectRight - playerLeft);
-                    float overlapY = std::min(playerTop - rectBottom, rectTop - playerBottom);
+                    float overlapX = std::min(entityRight - rectLeft, rectRight - entityLeft);
+                    float overlapY = std::min(entityTop - rectBottom, rectTop - entityBottom);
 
                     if (overlapX < overlapY) { // horizontal
-                        if(player->position.x < rect.position.x) { // left
-                            player->position.x = rectLeft - 0.08f;
-                            velocity.x = 0.0f;
+                        if(entity->position.x < rect.position.x) { // left
+                            entity->position.x = rectLeft - entityHalfX;
+                            entity->velocity.x = 0.0f;
                         } else { // right
-                            player->position.x = rectRight + 0.08f;
-                            velocity.x = 0.0f;
+                            entity->position.x = rectRight + entityHalfX;
+                            entity->velocity.x = 0.0f;
                         }
                     } else { // vertical
-                        if(player->position.y > rect.position.y && velocity.y <= 0.0f) { // top
-                            grounded = true;
-                            player->position.y = rectTop + 0.1f;
-                            velocity.y = 0.0f;
-                            gravity = 0.0f;
-                        } else if(velocity.y > 0.0f) { // bottom
-                            player->position.y = rectBottom - 0.1f;
-                            velocity.y = 0.0f;
+                        if(entity->position.y > rect.position.y && entity->velocity.y <= 0.0f) { // top
+                            entity->grounded = true;
+                            entity->position.y = rectTop + entityHalfY;
+                            entity->velocity.y = 0.0f;
+                            entity->velocity.y = 0.0f;
+                        } else if(entity->velocity.y > 0.0f) { // bottom
+                            entity->position.y = rectBottom - entityHalfY;
+                            entity->velocity.y = 0.0f;
                         }
                     }
                 }
@@ -182,9 +229,10 @@ class engine2D {
             glm::vec2 size;
             unsigned int textureID;
             int identifier;
+            glm::vec2 hitbox; // 1.0 = whole picture
             bool facingLeft = false;
+            glm::vec2 velocity = glm::vec2(0.0f, 0.0f);
+            bool grounded = false;
         };
         std::vector<model> rectangles;
 };
-
-#endif
