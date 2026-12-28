@@ -92,8 +92,8 @@ class engine2D {
             glBindVertexArray(0); // Finishes VAO
         }
 
-        void rect(glm::vec2 pos, glm::vec2 size, unsigned int textureID, glm::vec2 hitbox = glm::vec2(1.0f, 1.0f)) {
-            rectangles.push_back({pos, size, textureID, currentIdentifier, hitbox});
+        void rect(glm::vec2 pos, glm::vec2 size, unsigned int textureID, glm::vec2 hitbox = glm::vec2(1.0f, 1.0f), bool canCollide = true, int hp = 100, int entityType = 0) {
+            rectangles.push_back({pos, size, textureID, currentIdentifier, hitbox, canCollide, hp, entityType});
             currentIdentifier++;
         }
 
@@ -113,7 +113,11 @@ class engine2D {
                 if(rectangles[i].facingLeft) {width = -width;} // negative = mirrored
 
                 model = glm::scale(model, glm::vec3(width, rectangles[i].size.y, 1.0f)); // scaled appropriatly
-                shader.setMat4("model", model); // sets model inside shader
+                shader.setMat4("model", model); // sets model inside 
+                shader.setInt("hurt", rectangles[i].hurtTime > 0.0f);
+
+                if(rectangles[i].identifier != 0 && rectangles[i].hp <= 0) {/*rectangles[i].canCollide = true;*/ continue;} // don't draw dead enemies
+
                 glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0); // draws rectangle
             }
             glBindVertexArray(0); // unbinds
@@ -148,17 +152,41 @@ class engine2D {
         void input(float deltaTime, GLFWwindow* window, Camera2D &camera) {
             model* player = nullptr;
             for(auto& rect : rectangles) {if(rect.identifier == 0) {player = &rect;}}
-            player->velocity.x = 0.0f;
+            if(player->grounded) {player->velocity.x = 0.0f;}
             int animation = 0;
+            bool alive = player->hp > 0;
+            static bool damaging = false;
+            bool hit = player-> textureID == 11 && !damaging;
+            damaging = player->textureID == 11;
 
-            if(glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS) {player->velocity.x = -0.5f; animation = 1; if(player) {player->facingLeft = true;}}
-            if(glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS) {player->velocity.x = 0.5f; animation = 1; if(player) {player->facingLeft = false;}}
-            if(glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS && player->grounded) {player->grounded = false; player->velocity.y = 1.0f;}
-            static float attack = 1.0f; if(glfwGetKey(window, GLFW_KEY_Z) == GLFW_PRESS && attack >= 0.75f) {attack = 0.0f;} // makes a timer that only activates before the first frame
+            if(glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS && player->grounded && alive) {player->velocity.x = -0.5f; animation = 1; if(player) {player->facingLeft = true;}}
+            if(glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS && player->grounded && alive) {player->velocity.x = 0.5f; animation = 1; if(player) {player->facingLeft = false;}}
+            if(glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS && player->grounded && alive) {player->grounded = false; player->velocity.y = 1.0f;}
+            static float attack = 1.0f; if(glfwGetKey(window, GLFW_KEY_Z) == GLFW_PRESS && attack >= 0.75f && alive) {attack = 0.0f;} // makes a timer that only activates before the first frame
 
-            animatePlayer(deltaTime, animation);
+            if(alive) {animatePlayer(deltaTime, animation);}
             if(attack < 0.5f) {player->textureID = 10 + (int)(attack / 0.1f); player->velocity.x = 0.0f;} attack += deltaTime; // ticks down from deltaTime, every 0.15 seconds it ticks the animation
 
+            if(hit) {
+                for(auto& rect : rectangles) {
+                    if(rect.identifier == 0) {continue;} // don't damage self
+                    if(rect.canCollide) {continue;} // don't damage walls
+                    if((rect.position.x < player->position.x) != player->facingLeft) {continue;} // it's behind you
+                    float distance = std::abs(glm::distance(player->position, rect.position));
+                    if(distance < 0.5f) {
+                        rect.hp -= playerDamage; rect.hurtTime = 0.2f;
+                        rect.velocity.x = player->position.x < rect.position.x ? 0.5f : -0.5f; // push away
+                        rect.velocity.y = 0.25f;                                              // tiny hop
+                        rect.grounded = false;
+                    } // damage
+                }
+            }
+
+            if(!alive) {player->textureID = 15; player->hitbox = glm::vec2(0.0f, 0.25f);} // dead
+            for(auto& rect : rectangles) {
+                rect.hurtTime -= deltaTime; // everyone's red fades
+                if(rect.identifier != 0 && rect.grounded) {rect.velocity.x = 0.0f;} // stop on landing
+            }
             physics(deltaTime, window, 0);
             camera.setPosition(player->position); // sets camera to player position
         }
@@ -173,8 +201,9 @@ class engine2D {
 
             if(entity) {entity->position += entity->velocity * deltaTime;}
             entity->grounded = false;
+            entity->collision = 0;
             for(auto& rect : rectangles) {
-                if(rect.identifier == identifier) continue;
+                if(rect.identifier == identifier) {continue;}
 
                 float rectHalfX = rect.size.x * rect.hitbox.x;
                 float rectHalfY = rect.size.y * rect.hitbox.y;
@@ -193,6 +222,7 @@ class engine2D {
                 bool collisionY = entityBottom <= rectTop && entityTop >= rectBottom;
 
                 if(collisionX && collisionY) {
+                    if(!rect.canCollide) {entity->collision = rect.identifier; continue;} // record it, pass through
                     float overlapX = std::min(entityRight - rectLeft, rectRight - entityLeft);
                     float overlapY = std::min(entityTop - rectBottom, rectTop - entityBottom);
 
@@ -209,7 +239,6 @@ class engine2D {
                             entity->grounded = true;
                             entity->position.y = rectTop + entityHalfY;
                             entity->velocity.y = 0.0f;
-                            entity->velocity.y = 0.0f;
                         } else if(entity->velocity.y > 0.0f) { // bottom
                             entity->position.y = rectBottom - entityHalfY;
                             entity->velocity.y = 0.0f;
@@ -219,20 +248,81 @@ class engine2D {
             }
         }
 
+        void physicsType(float deltaTime, GLFWwindow* window, int entityType) {
+            for(auto& rect : rectangles) {
+                if(rect.entityType != entityType) {continue;}
+                physics(deltaTime, window, rect.identifier);
+            }
+        }
+
+        void touchDamage(int identifier, int damage) {
+            model* player = nullptr;
+            model* enemy = nullptr;
+            for(auto& rect : rectangles) {if(rect.identifier == 0) {player = &rect;} if(rect.identifier == identifier) {enemy = &rect;}}
+
+            if(player && enemy) {
+                if(player->collision == enemy->identifier && enemy->hp > 0) {
+                    player->velocity.x = player->position.x < enemy->position.x ? -0.5f : 0.5f; // 2x sideways
+                    player->velocity.y = 0.25f;                                                  // tiny hop
+                    player->grounded = false;
+                    player->hurtTime = 0.2f; // seconds of red
+                    player->hp -= damage;
+                }
+            }
+        }
+
+        void touchDamageType(int entityType, int damage) {
+            model* player = nullptr;
+            for(auto& rect : rectangles) {if(rect.identifier == 0) {player = &rect;}}
+            if(player) {
+                for(auto& rect : rectangles) {
+                    if(rect.entityType != entityType) {continue;}
+                    if(player->collision == rect.identifier && rect.hp > 0) {
+                        player->velocity.x = player->position.x < rect.position.x ? -0.5f : 0.5f; // 2x sideways
+                        player->velocity.y = 0.25f;                                                  // tiny hop
+                        player->grounded = false;
+                        player->hurtTime = 0.2f; // seconds of red
+                        player->hp -= damage;
+                    }
+                }
+            }
+        }
+
+        void drawHealthBar() {
+            for(auto& rect : rectangles) {
+                if(rect.identifier != 0 || rect.hp <= 0) continue; // only the living player
+                glEnable(GL_SCISSOR_TEST);            // only paint inside a box
+                glScissor(scrWidth/2 - 76, scrHeight/2 + 100, rect.hp * 1.5, 10);  // x, y, width, height in pixels
+                glClearColor(1.0f, 0.0f, 0.0f, 1.0f); // red
+                glClear(GL_COLOR_BUFFER_BIT);         // fill the box
+                glClearColor(0.0f, 0.0f, 0.0f, 1.0f); // back to black
+                glDisable(GL_SCISSOR_TEST);
+            }
+        }
+
     private:
         unsigned int VAO, VBO, EBO;
         int scrWidth;
         int scrHeight;
         int currentIdentifier = 0;
+        int playerDamage = 10;
         struct model {
+            // Manual
             glm::vec2 position;
             glm::vec2 size;
             unsigned int textureID;
             int identifier;
-            glm::vec2 hitbox; // 1.0 = whole picture
+            glm::vec2 hitbox;
+            bool canCollide;
+            int hp = 100;
+            int entityType = 0; // 0 = player, 1 = enemy, 2 = object
+
+            // Automatic
             bool facingLeft = false;
             glm::vec2 velocity = glm::vec2(0.0f, 0.0f);
             bool grounded = false;
+            int collision = 0;
+            float hurtTime = 0.0f;
         };
         std::vector<model> rectangles;
 };

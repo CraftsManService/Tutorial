@@ -13,7 +13,7 @@
 
 int main() {
     glfwInit();
-    GLFWwindow* window = glfwCreateWindow(800, 800, "2d", NULL, NULL);
+    GLFWwindow* window = glfwCreateWindow(768, 768, "2d", NULL, NULL);
     glfwMakeContextCurrent(window);
     gladLoadGL(glfwGetProcAddress);
 
@@ -22,16 +22,16 @@ int main() {
     engine2D engine(window);
 
 
-    const char* files[15] = {
+    const char* files[17] = {
         "../src/images/idle1.png", "../src/images/idle2.png", "../src/images/idle3.png", "../src/images/idle4.png",
         "../src/images/walk1.png", "../src/images/walk2.png", "../src/images/walk3.png", "../src/images/walk4.png",
         "../src/images/dirt_platform3.png", "../src/images/attack1.png", "../src/images/attack2.png", "../src/images/attack3.png", "../src/images/attack4.png",
-        "../src/images/attack5.png", "../src/images/sapling/sapling_idle1.png"
+        "../src/images/attack5.png", "../src/images/dead1.png", "../src/images/sapling/sapling_idle1.png", "../src/images/dirt_platform1-middle.png"
     };
-    unsigned int tex[15];
+    unsigned int tex[17];
     stbi_set_flip_vertically_on_load(true);
 
-    for (int i = 0; i < 15; i++) {
+    for (int i = 0; i < 17; i++) {
         glGenTextures(1, &tex[i]); // Puts 1 texture ID into the slot
         glBindTexture(GL_TEXTURE_2D, tex[i]); // Activates that texture ID
         int w, h, ch; // Width, Height, Color Channel
@@ -45,13 +45,19 @@ int main() {
     }
 
     // player
-    engine.rect(glm::vec2(0.0f, 0.0f), glm::vec2(0.2f, 0.2f), 1, glm::vec2(0.4f, 0.5f)); // player -- identifier: 0
+    engine.rect(glm::vec2(0.0f, 0.0f), glm::vec2(0.2f, 0.2f), 1, glm::vec2(0.4f, 0.5f), false); // player -- identifier: 0
 
     // enemies
-    engine.rect(glm::vec2(0.25f, 0.0f), glm::vec2(0.2f, 0.2f), 15, glm::vec2(0.4f, 0.75f)); // sapling -- identifier: 1
+    // engine.rect(glm::vec2(0.25f, 0.0f), glm::vec2(0.2f, 0.2f), 16, glm::vec2(0.4f, 0.75f), false, 20); // sapling -- identifier: 1
+    for(int i = 0; i < 5; i++) {
+        engine.rect(glm::vec2(0.25f + 0.5f * i, 0.0f), glm::vec2(0.2f, 0.2f), 16, glm::vec2(0.4f, 0.75f), false, 20, 1); // sapling -- identifier: 1
+    }
 
     // objects
-    engine.rect(glm::vec2(0.0f, -0.3f), glm::vec2(0.31875f, 0.125f), 9); // floor -- identifier: 2
+    // engine.rect(glm::vec2(0.0f, -0.3f), glm::vec2(0.31875f, 0.125f), 9); // floor -- identifier: 2
+    for(int i = 0; i < 45; i++) {
+        engine.rect(glm::vec2(0.176f * i - 2, -0.3f), glm::vec2(0.088f, 0.104f), 17, glm::vec2(1.0f, 1.0f), true, 100, 2); // floor -- identifier: 2
+    }
 
     float deltaTime = 0.0f;
     float lastFrame = static_cast<float>(glfwGetTime());
@@ -65,7 +71,11 @@ int main() {
         //render
         engine.draw(shader, camera);
         engine.input(deltaTime, window, camera); // player input
-        engine.physics(deltaTime, window, 1); // sapling physics
+        engine.physicsType(deltaTime, window, 1); // sapling physics
+
+        engine.touchDamageType(1, 10); // player touching sapling damage
+
+        engine.drawHealthBar(); // draws health bar
 
         glfwSwapBuffers(window);
         glfwPollEvents();
