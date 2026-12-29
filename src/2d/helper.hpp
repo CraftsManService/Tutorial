@@ -158,11 +158,12 @@ class engine2D {
             static bool damaging = false;
             bool hit = player-> textureID == 11 && !damaging;
             damaging = player->textureID == 11;
+            player->invulnerableTime -= deltaTime; // ticks down invulnerability
 
             if(glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS && player->grounded && alive) {player->velocity.x = -0.5f; animation = 1; if(player) {player->facingLeft = true;}}
             if(glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS && player->grounded && alive) {player->velocity.x = 0.5f; animation = 1; if(player) {player->facingLeft = false;}}
             if(glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS && player->grounded && alive) {player->grounded = false; player->velocity.y = 1.0f;}
-            static float attack = 1.0f; if(glfwGetKey(window, GLFW_KEY_Z) == GLFW_PRESS && attack >= 0.75f && alive) {attack = 0.0f;} // makes a timer that only activates before the first frame
+            static float attack = 1.0f; if(glfwGetKey(window, GLFW_KEY_Z) == GLFW_PRESS && attack >= 0.6f && alive) {attack = 0.0f;} // makes a timer that only activates before the first frame
 
             if(alive) {animatePlayer(deltaTime, animation);}
             if(attack < 0.5f) {player->textureID = 10 + (int)(attack / 0.1f); player->velocity.x = 0.0f;} attack += deltaTime; // ticks down from deltaTime, every 0.15 seconds it ticks the animation
@@ -171,9 +172,9 @@ class engine2D {
                 for(auto& rect : rectangles) {
                     if(rect.identifier == 0) {continue;} // don't damage self
                     if(rect.canCollide) {continue;} // don't damage walls
-                    if((rect.position.x < player->position.x) != player->facingLeft) {continue;} // it's behind you
+                    if(((rect.position.x < player->position.x) != player->facingLeft) && !(player->collision == rect.identifier)) {continue;} // it's behind you
                     float distance = std::abs(glm::distance(player->position, rect.position));
-                    if(distance < 0.3f) {
+                    if(distance < 0.3f || player->collision == rect.identifier) { // close enough to damage
                         rect.hp -= playerDamage; rect.hurtTime = 0.2f;
                         rect.velocity.x = player->position.x < rect.position.x ? 0.5f : -0.5f; // push away
                         rect.velocity.y = 0.25f;                                              // tiny hop
@@ -261,11 +262,12 @@ class engine2D {
             for(auto& rect : rectangles) {if(rect.identifier == 0) {player = &rect;} if(rect.identifier == identifier) {enemy = &rect;}}
 
             if(player && enemy) {
-                if(player->collision == enemy->identifier && enemy->hp > 0 && player->hurtTime <= 0.0f) {
+                if(player->collision == enemy->identifier && enemy->hp > 0 && player->hurtTime <= 0.0f && player->invulnerableTime <= 0.0f) {
                     player->velocity.x = player->position.x < enemy->position.x ? -0.5f : 0.5f; // 2x sideways
                     player->velocity.y = 0.25f;                                                  // tiny hop
                     player->grounded = false;
                     player->hurtTime = 0.2f; // seconds of red
+                    player->invulnerableTime = 0.5f; // seconds of invulnerability  
                     player->hp -= damage;
                 }
             }
@@ -277,11 +279,12 @@ class engine2D {
             if(player) {
                 for(auto& rect : rectangles) {
                     if(rect.entityType != entityType) {continue;}
-                    if(player->collision == rect.identifier && rect.hp > 0 && player->hurtTime <= 0.0f) {
+                    if(player->collision == rect.identifier && rect.hp > 0 && player->hurtTime <= 0.0f && player->invulnerableTime <= 0.0f) {
                         player->velocity.x = player->position.x < rect.position.x ? -0.5f : 0.5f; // 2x sideways
                         player->velocity.y = 0.25f;                                                  // tiny hop
                         player->grounded = false;
                         player->hurtTime = 0.2f; // seconds of red
+                        player->invulnerableTime = 0.5f; // seconds of invulnerability
                         player->hp -= damage;
                     }
                 }
@@ -324,6 +327,14 @@ class engine2D {
             }
         }
 
+        void saveState() {
+            backup = rectangles; // saves the current state of rectangles
+        }
+
+        void loadState() {
+            rectangles = backup; // loads the saved state of rectangles
+        }
+
     private:
         unsigned int VAO, VBO, EBO;
         int scrWidth;
@@ -348,6 +359,8 @@ class engine2D {
             int collision = 0;
             float hurtTime = 0.0f;
             float animTime = 0.0f;
+            float invulnerableTime = 0.0f;
         };
         std::vector<model> rectangles;
+        std::vector<model> backup;
 };

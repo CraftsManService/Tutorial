@@ -51,8 +51,8 @@ int main() {
 
     // enemies
     // engine.rect(glm::vec2(0.25f, 0.0f), glm::vec2(0.2f, 0.2f), 16, glm::vec2(0.4f, 0.75f), false, 20); // sapling -- identifier: 1
-    for(int i = 0; i < 5; i++) {
-        engine.rect(glm::vec2(0.25f + 0.5f * i, 0.0f), glm::vec2(0.2f, 0.2f), 16, glm::vec2(0.4f, 0.75f), false, 20, 1); // sapling -- identifier: 1
+    for(int i = 0; i < 7; i++) {
+        engine.rect(glm::vec2(-0.5f + 0.75f * i, 0.0f), glm::vec2(0.2f, 0.2f), 16, glm::vec2(0.4f, 0.75f), false, 20, 1); // sapling -- identifier: 1
     }
 
     // objects
@@ -60,6 +60,8 @@ int main() {
     for(int i = 0; i < 45; i++) {
         engine.rect(glm::vec2(0.176f * i - 2, -0.3f), glm::vec2(0.088f, 0.104f), 17, glm::vec2(1.0f, 1.0f), true, 100, 2); // floor -- identifier: 2
     }
+
+    engine.saveState(); // saves the initial state of the game
 
     float deltaTime = 0.0f;
     float lastFrame = static_cast<float>(glfwGetTime());
@@ -81,6 +83,8 @@ int main() {
         engine.drawHealthBar(); // draws health bar
 
         engine.physicsType(deltaTime, window, 1); // sapling physics
+
+        if(glfwGetKey(window, GLFW_KEY_R) == GLFW_PRESS) {engine.loadState();} // resets game state
 
         glfwSwapBuffers(window);
         glfwPollEvents();
