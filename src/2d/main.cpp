@@ -22,16 +22,18 @@ int main() {
     engine2D engine(window);
 
 
-    const char* files[17] = {
+    const char* files[22] = {
         "../src/images/idle1.png", "../src/images/idle2.png", "../src/images/idle3.png", "../src/images/idle4.png",
         "../src/images/walk1.png", "../src/images/walk2.png", "../src/images/walk3.png", "../src/images/walk4.png",
         "../src/images/dirt_platform3.png", "../src/images/attack1.png", "../src/images/attack2.png", "../src/images/attack3.png", "../src/images/attack4.png",
-        "../src/images/attack5.png", "../src/images/dead1.png", "../src/images/sapling/sapling_idle1.png", "../src/images/dirt_platform1-middle.png"
+        "../src/images/attack5.png", "../src/images/dead1.png", "../src/images/sapling/sapling_idle1.png", "../src/images/dirt_platform1-middle.png",
+        "../src/images/sapling/sapling_walk1.png", "../src/images/sapling/sapling_walk2.png", "../src/images/sapling/sapling_walk3.png", "../src/images/sapling/sapling_walk4.png",
+        "../src/images/sapling/sapling_walk5.png"
     };
-    unsigned int tex[17];
+    unsigned int tex[22];
     stbi_set_flip_vertically_on_load(true);
 
-    for (int i = 0; i < 17; i++) {
+    for (int i = 0; i < 22; i++) {
         glGenTextures(1, &tex[i]); // Puts 1 texture ID into the slot
         glBindTexture(GL_TEXTURE_2D, tex[i]); // Activates that texture ID
         int w, h, ch; // Width, Height, Color Channel
@@ -71,11 +73,14 @@ int main() {
         //render
         engine.draw(shader, camera);
         engine.input(deltaTime, window, camera); // player input
-        engine.physicsType(deltaTime, window, 1); // sapling physics
+
+        engine.pursuitEnemy(1, deltaTime); // sapling pursuit player
 
         engine.touchDamageType(1, 10); // player touching sapling damage
 
         engine.drawHealthBar(); // draws health bar
+
+        engine.physicsType(deltaTime, window, 1); // sapling physics
 
         glfwSwapBuffers(window);
         glfwPollEvents();

@@ -300,6 +300,30 @@ class engine2D {
             }
         }
 
+        void pursuitEnemy(int entityType, float deltaTime) {
+            model* player = nullptr;
+            for(auto& rect : rectangles) {
+                if(rect.identifier == 0) {player = &rect; continue;}
+                if(rect.entityType != entityType) {continue;}
+                if(player && rect.grounded) {
+                    float distance = std::abs(glm::distance(player->position, rect.position));
+                    if(distance < 1.0f) { // only pursue if close enough
+                        if(rect.position.x < player->position.x) {rect.velocity.x = 0.25f; rect.facingLeft = true;} // move right if behind player
+                        if(rect.position.x > player->position.x) {rect.velocity.x = -0.25f; rect.facingLeft = false;} // move left if infront of player
+                        animateSapling(rect.identifier, deltaTime);
+                    } else {rect.textureID = 16;}
+                }
+            }
+        }
+
+        void animateSapling(int identifier, float deltaTime) {
+            for(auto& rect : rectangles) {
+                if(rect.identifier != identifier) {continue;}
+                rect.animTime += deltaTime;                             // its own clock
+                rect.textureID = 18 + (int)(rect.animTime / 0.15f) % 5; // loops 18 to 22
+            }
+        }
+
     private:
         unsigned int VAO, VBO, EBO;
         int scrWidth;
@@ -323,6 +347,7 @@ class engine2D {
             bool grounded = false;
             int collision = 0;
             float hurtTime = 0.0f;
+            float animTime = 0.0f;
         };
         std::vector<model> rectangles;
 };
