@@ -305,7 +305,7 @@ class engine2D {
             for(auto& rect : rectangles) {
                 if(rect.identifier == 0) {player = &rect; continue;}
                 if(rect.entityType != entityType) {continue;}
-                if(player && rect.grounded) {
+                if(player && rect.grounded && player->hp > 0 && rect.hp > 0) {
                     float distance = std::abs(glm::distance(player->position, rect.position));
                     if(distance < 1.0f) { // only pursue if close enough
                         if(rect.position.x < player->position.x) {rect.velocity.x = 0.25f; rect.facingLeft = true;} // move right if behind player
