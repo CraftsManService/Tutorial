@@ -43,8 +43,6 @@ private:
     glm::mat4 m_ViewProjectionMatrix;
 };
 
-#endif
-
 class engine2D {
     public:
         engine2D(GLFWwindow* window) {
@@ -364,3 +362,5 @@ class engine2D {
         std::vector<model> rectangles;
         std::vector<model> backup;
 };
+
+#endif
